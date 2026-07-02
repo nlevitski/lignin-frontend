@@ -1,9 +1,10 @@
 import Link from "next/link";
 import styles from "./sitemap.module.scss";
 import { getArticles } from "@/dal/articles";
-import { getSitemapsByDomain } from "@/dal/sitemaps";
-import { getCurrentSite, getSiteDomain, toAbsoluteUrl } from "@/utils/siteUrl";
+import { getSitemapsByDomain, type SitemapEntry } from "@/dal/sitemaps";
+import { getCurrentSite, toAbsoluteUrl } from "@/utils/siteUrl";
 import { getHreflangUrls } from "@/utils/hreflang";
+import { normalizeStructuredData } from "@/utils/structuredData";
 
 const links = [
 	{
@@ -18,6 +19,28 @@ const links = [
 		href: "/articles",
 	},
 ];
+
+function selectSitemapEntry(domain: string, entries: SitemapEntry[]) {
+	return entries.find((entry) => entry.for === domain) ?? entries[0];
+}
+
+function renderJsonLd(structuredData: unknown) {
+	if (structuredData == null) {
+		return null;
+	}
+
+	const json =
+		typeof structuredData === "string"
+			? structuredData
+			: JSON.stringify(structuredData);
+
+	if (!json.trim()) {
+		return null;
+	}
+
+	return json.replace(/</g, "\\u003c");
+}
+
 // const defaultMetaTags = {
 // 	title: 'Карта сайта - Лигнин гидролизный',
 // 	description:
@@ -34,11 +57,10 @@ const links = [
 // 	},
 // };
 export async function generateMetadata() {
-	const domain = getSiteDomain();
-	const { data } = await getSitemapsByDomain(domain);
-	const entry = data?.[0];
+	const site = getCurrentSite();
+	const { data } = await getSitemapsByDomain(site);
+	const entry = selectSitemapEntry(site, data);
 	const hreflangUrls = getHreflangUrls("sitemap");
-
 	if (entry?.seo) {
 		return {
 			alternates: {
@@ -58,15 +80,22 @@ export async function generateMetadata() {
 	return {};
 }
 export default async function SitemapPage() {
-	const domain = getSiteDomain();
 	const site = getCurrentSite();
 	const {
 		0: sitemapRes,
 		1: { data: articles },
-	} = await Promise.all([getSitemapsByDomain(domain), getArticles(site)]);
-	const title = sitemapRes.data?.[0]?.title;
+	} = await Promise.all([getSitemapsByDomain(site), getArticles(site)]);
+	const sitemapEntry = selectSitemapEntry(site, sitemapRes.data);
+	const title = sitemapEntry?.title;
+	const structuredData = renderJsonLd(
+		normalizeStructuredData(sitemapEntry?.seo?.structuredData),
+	);
 	const newArticles = articles.flatMap((article) => {
-		if (!article || typeof article.path !== "string" || article.path === "hydrolyzedlignin") {
+		if (
+			!article ||
+			typeof article.path !== "string" ||
+			article.path === "hydrolyzedlignin"
+		) {
 			return [];
 		}
 
@@ -81,6 +110,14 @@ export default async function SitemapPage() {
 	const currentLinks = [...links, ...newArticles];
 	return (
 		<div className={styles.container}>
+			{structuredData ? (
+				<script
+					type="application/ld+json"
+					dangerouslySetInnerHTML={{
+						__html: structuredData,
+					}}
+				/>
+			) : null}
 			<div className={styles.holder}>
 				<h1 className={styles.header}>{title || "Карта сайта"}</h1>
 				{currentLinks.map((link) => (

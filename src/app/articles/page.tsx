@@ -8,6 +8,8 @@ import { Articles } from "./Articles";
 import { getMetaTagsByPath } from "@/dal/metaTags";
 import { getCurrentSite, getSiteUrl, toAbsoluteUrl } from "@/utils/siteUrl";
 import { getHreflangUrls } from "@/utils/hreflang";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { getSiteDisplayName } from "@/utils/structuredData";
 
 export const revalidate = 3600;
 const defaultMetaTags = {
@@ -70,14 +72,58 @@ export default async function ArticlesPage() {
 		0: result,
 		1: excludedArticles,
 		2: articlePageContent,
+		3: metaTags,
 	} = await Promise.all([
 		getArticles(site),
 		getExcludedArticles(),
 		getArticlesPageContent(),
+		getMetaTagsByPath(
+			"articles-page?populate[seo][populate][openGraph][populate]=ogImage",
+		),
 	]);
+
+	const articlesStructuredData = {
+		"@context": "https://schema.org",
+		"@type": metaTags.data.seo.openGraph.ogType || "CollectionPage",
+		headline:
+			articlePageContent.data.title || "Статьи о применении лигнина",
+		description:
+			metaTags.data.seo.metaDescription ||
+			"Статьи о применении лигнина в различных сферах",
+		...(metaTags.data.seo.openGraph.ogImage?.url && {
+			image: toAbsoluteUrl(metaTags.data.seo.openGraph.ogImage.url),
+		}),
+			author: {
+				"@type": "Organization",
+				name: getSiteDisplayName(),
+			},
+		publisher: {
+			"@type": "Organization",
+			name: 'ЧП "Функе-Бел"',
+			logo: {
+				"@type": "ImageObject",
+				url: `${getSiteUrl()}/logo.svg`,
+			},
+		},
+		datePublished: result.data[0]?.publishedAt || new Date().toISOString(),
+		dateModified:
+			result.data[0]?.updatedAt ||
+			result.data[0]?.publishedAt ||
+			new Date().toISOString(),
+		mainEntity: {
+			"@type": "ItemList",
+			itemListElement: result.data.map((article, index) => ({
+				"@type": "ListItem",
+				position: index + 1,
+				url: `${getSiteUrl()}/${article.path}`,
+				name: article.title,
+			})),
+		},
+	};
 
 	return (
 		<div className={styles.articles}>
+			<JsonLd data={articlesStructuredData} />
 			<div className={styles.container}>
 				<h1 className={`${styles.title} ${styles.upper}`}>
 					{/* Статьи о применении лигнина */}

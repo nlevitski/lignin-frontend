@@ -5,7 +5,7 @@
   align-items: stretch;
   padding: 0;
   overflow: hidden;
-  background-attachment: fixed;
+  background-attachment: scroll;
   background-repeat: no-repeat;
   background-size: cover;
   background-position: 75% center;
@@ -178,6 +178,9 @@
   }
 }
 @media (min-width: 769px) {
+  .container {
+    background-attachment: fixed;
+  }
   .title {
     font-size: 38px;
   }

@@ -32,11 +32,6 @@ export const tildaSans = localFont({
       weight: "800",
       style: "normal",
     },
-    {
-      path: "../../public/fonts/tildaSans/TildaSans-Black.woff2",
-      weight: "900",
-      style: "normal",
-    },
   ],
   variable: "--font-tilda-sans",
   display: "swap",

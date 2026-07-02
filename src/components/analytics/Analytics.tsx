@@ -1,4 +1,3 @@
-import { GoogleAnalytics } from "@next/third-parties/google";
 import { YandexMetrika } from "@/components/yandexMetrika/YandexMetrika";
 
 type AnalyticsProps = {
@@ -10,7 +9,6 @@ type AnalyticsProps = {
 
 export const Analytics = ({
 	enabled = true,
-	gaId,
 	ymId,
 	gtmId,
 }: AnalyticsProps) => {
@@ -34,7 +32,6 @@ export const Analytics = ({
 				</noscript>
 			)}
 			{ymId && <YandexMetrika counterId={ymId} />}
-			{gaId && <GoogleAnalytics gaId={gaId} />}
 		</>
 	);
 };

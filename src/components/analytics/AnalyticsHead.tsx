@@ -1,3 +1,5 @@
+import Script from "next/script";
+
 type AnalyticsHeadProps = {
 	enabled?: boolean;
 	gtmId?: string;
@@ -13,17 +15,23 @@ export const AnalyticsHead = ({
 
 	return (
 		<>
-			<script
+			<Script
+				id="gtm-dataLayer"
+				strategy="afterInteractive"
 				dangerouslySetInnerHTML={{
 					__html: `
-						(function(w,l){
-							w[l]=w[l]||[];
-							w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
-						})(window,'dataLayer');
-					`,
+							(function(w,l){
+								w[l]=w[l]||[];
+								w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
+							})(window,'dataLayer');
+						`,
 				}}
 			/>
-			<script async src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`} />
+			<Script
+				id="gtm-script"
+				src={`https://www.googletagmanager.com/gtm.js?id=${gtmId}`}
+				strategy="afterInteractive"
+			/>
 		</>
 	);
 };

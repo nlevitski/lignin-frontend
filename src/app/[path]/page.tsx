@@ -1,7 +1,9 @@
 import { getArticleByPath, getArticles } from "@/dal/articles";
 import { Article } from "./Article";
 import { getCurrentSite, getSiteUrl, toAbsoluteUrl } from "@/utils/siteUrl";
+import { getSiteDisplayName } from "@/utils/structuredData";
 import { getHreflangUrls } from "@/utils/hreflang";
+import { JsonLd } from "@/components/seo/JsonLd";
 
 export async function generateStaticParams() {
 	const site = getCurrentSite();
@@ -58,5 +60,33 @@ export default async function ArticlePage({
 	const { path } = await params;
 	const site = getCurrentSite();
 	const { data } = await getArticleByPath(path, site);
-	return <Article article={data} />;
+
+	const articleStructuredData = {
+		"@context": "https://schema.org",
+		"@type": "Article",
+		headline: data.title,
+		description: data.metaDescription || data.subtitle,
+		image: toAbsoluteUrl(data.cover?.url),
+		datePublished: data.publishedAt,
+		dateModified: data.updatedAt,
+		author: {
+			"@type": "Organization",
+			name: 'ЧП "Функе-Бел"',
+		},
+			publisher: {
+				"@type": "Organization",
+				name: getSiteDisplayName(),
+			},
+		mainEntityOfPage: {
+			"@type": "WebPage",
+			"@id": `${getSiteUrl()}/${path}`,
+		},
+	};
+
+	return (
+		<>
+			<JsonLd data={articleStructuredData} />
+			<Article article={data} />
+		</>
+	);
 }

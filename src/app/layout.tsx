@@ -6,8 +6,14 @@ import { Menu } from "@/components/menu/Menu";
 import { getBigboards } from "@/dal/articles";
 import { Analytics } from "@/components/analytics/Analytics";
 import { AnalyticsHead } from "@/components/analytics/AnalyticsHead";
-import { getMetaTagsByPath } from "@/dal/metaTags";
-import { getSiteUrl, getCurrentSite, toAbsoluteUrl } from "@/utils/siteUrl";
+import { getHomePages } from "@/dal/homePages";
+import {
+	getSiteUrl,
+	getCurrentSite,
+	getSiteDomain,
+	toAbsoluteUrl,
+} from "@/utils/siteUrl";
+import { normalizeStructuredData } from "@/utils/structuredData";
 import { getFeedbackFormInfo } from "@/dal/feedbackForm";
 import { getHeroContent } from "@/dal/hero";
 import { getHreflangUrls } from "@/utils/hreflang";
@@ -46,23 +52,48 @@ const icons = {
 	],
 };
 
+function selectHomePageEntry<T extends { site: string }>(
+	homePages: T[],
+	siteDomain: string
+) {
+	return siteDomain === "localhost"
+		? homePages[0]
+		: homePages.find((entry) => entry.site === siteDomain) ?? homePages[0];
+}
+
+function renderJsonLd(structuredData: unknown) {
+	if (structuredData == null) {
+		return null;
+	}
+
+	const json =
+		typeof structuredData === "string"
+			? structuredData
+			: JSON.stringify(structuredData);
+
+	if (!json.trim()) {
+		return null;
+	}
+
+	return json.replace(/</g, "\\u003c");
+}
+
 export async function generateMetadata() {
-	const {
-		data: { seo },
-	} = await getMetaTagsByPath(
-		"hero-content?populate[seo][populate][openGraph][populate]=ogImage",
-	);
+	const siteDomain = getSiteDomain();
+	const { data: homePages } = await getHomePages();
+	const homePage = selectHomePageEntry(homePages, siteDomain);
+	const seo = homePage?.seo?.[0];
 	const nonEmpty = (value?: string | null) =>
 		value && value.trim().length > 0 ? value : undefined;
-	const ogImageUrl = toAbsoluteUrl(nonEmpty(seo.openGraph?.ogImage?.url));
-	const canonicalUrl = toAbsoluteUrl(nonEmpty(seo.canonicalURL));
-	const ogUrl = toAbsoluteUrl(nonEmpty(seo.openGraph?.ogUrl));
-	const ogTitle = nonEmpty(seo.openGraph?.ogTitle);
-	const ogDescription = nonEmpty(seo.openGraph?.ogDescription);
-	const ogType = nonEmpty(seo.openGraph?.ogType);
-	const metaTitle = nonEmpty(seo.metaTitle);
-	const metaDescription = nonEmpty(seo.metaDescription);
-	const keywords = nonEmpty(seo.keywords);
+	const ogImageUrl = toAbsoluteUrl(nonEmpty(seo?.openGraph?.ogImage?.url));
+	const canonicalUrl = toAbsoluteUrl(nonEmpty(seo?.canonicalURL));
+	const ogUrl = toAbsoluteUrl(nonEmpty(seo?.openGraph?.ogUrl));
+	const ogTitle = nonEmpty(seo?.openGraph?.ogTitle);
+	const ogDescription = nonEmpty(seo?.openGraph?.ogDescription);
+	const ogType = nonEmpty(seo?.openGraph?.ogType);
+	const metaTitle = nonEmpty(seo?.metaTitle);
+	const metaDescription = nonEmpty(seo?.metaDescription);
+	const keywords = nonEmpty(seo?.keywords);
 	const hreflangUrls = getHreflangUrls();
 
 	return {
@@ -79,10 +110,10 @@ export async function generateMetadata() {
 				? [
 						{
 							url: ogImageUrl,
-							width: seo.openGraph.ogImage?.width || 0,
-							height: seo.openGraph.ogImage?.height || 0,
+							width: seo?.openGraph?.ogImage?.width || 0,
+							height: seo?.openGraph?.ogImage?.height || 0,
 							alt:
-								seo.openGraph.ogImage?.alternativeText ||
+								seo?.openGraph?.ogImage?.alternativeText ||
 								"Лигнин",
 						},
 					]
@@ -96,26 +127,6 @@ export async function generateMetadata() {
 		icons,
 	};
 }
-// export const metadata: Metadata = {
-// 	title:
-// 		'От производителя: СОРБЕНТ, АДСОРБЕНТ, ЭНТЕРОСОРБЕНТ - ЛИГНИН гидролизный очищенный. Сорбент для ЛАРН. Топливные пеллеты и брикеты',
-// 	description:
-// 		'Производим СОРБЕНТ, АДСОРБЕНТ, ЭНТЕРОСОРБЕНТ - ЛИГНИН гидролизный высокой степени очистки. Сорбент для ЛАРН. Пеллеты и брикет из лигнина. Россия Беларусь Казахстан Узбекистан Грузия Молдова',
-// 	keywords:
-// 		'От производителя лигнин сорбент адсорбент очищенный для ларн Россия',
-// 	alternates: {
-// 		canonical: 'https://ligninsorbent.ru/',
-// 	},
-// 	openGraph: {
-// 		title: 'Лигнин гидролизный очищенный. Сорбент для ЛАРН. Топливо из лигнина',
-// 		description:
-// 			'Производим сорбент лигнин гидролизный высокой степени очистки.Сорбент для ЛАРН. Пеллеты и брикет из лигнина',
-// 		type: 'website',
-// 		url: 'https://ligninsorbent.ru/',
-// 		images: ['https://ligninsorbent.ru/uploads/open_graph_69fa6096d4.jpeg'],
-// 		siteName: 'Лигнин',
-// 	},
-// };
 
 const isAnalyticsEnabled =
 	process.env.NODE_ENV === "production" &&
@@ -131,17 +142,24 @@ export default async function RootLayout({
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
+	const siteDomain = getSiteDomain();
 	const site = getCurrentSite();
 	const { gaId, ymId, gtmId } = resolveTrackingIds(site);
 	const {
 		0: { data: bigBoardsData },
 		1: { data: feedbackFormInfoData },
 		2: { data: heroData },
+		3: { data: homePages },
 	} = await Promise.all([
 		getBigboards(site),
 		getFeedbackFormInfo(),
 		getHeroContent(),
+		getHomePages(),
 	]);
+	const homePage = selectHomePageEntry(homePages, siteDomain);
+	const structuredData = renderJsonLd(
+		normalizeStructuredData(homePage?.seo?.[0]?.structuredData),
+	);
 
 	const { 0: desktop, 1: mobile } = heroData.background ?? [];
 	const heroPreloadDesktopUrl = toAbsoluteUrl(
@@ -173,6 +191,14 @@ export default async function RootLayout({
 		<html lang="ru">
 			<head>
 				<AnalyticsHead enabled={isAnalyticsEnabled} gtmId={gtmId} />
+				{structuredData ? (
+					<script
+						type="application/ld+json"
+						dangerouslySetInnerHTML={{
+							__html: structuredData,
+						}}
+					/>
+				) : null}
 				{heroPreloadDesktopUrl && (
 					<link
 						rel="preload"

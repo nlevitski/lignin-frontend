@@ -6,16 +6,19 @@ import { Hero } from '@/components/hero/Hero';
 import { Samples } from '@/components/samples/Samples';
 import { Widget } from '@/components/widget/Widget';
 import { Button } from '@/components/button/Button';
+import { LazySection } from '@/components/lazySection/LazySection';
+import { JsonLd } from '@/components/seo/JsonLd';
 import {
 	getAboutUsContent,
 	getArticlesPageContent,
 	getArticleWithWidgetOrder,
 	getBigboardsWithTeasers,
 } from '@/dal/articles';
+import { getHomePages } from '@/dal/homePages';
 import { getHeroContent } from '@/dal/hero';
 import { Features } from '@/components/features/Features';
 import { AboutUs } from '@/components/aboutUs/AboutUs';
-import { getCurrentSite } from '@/utils/siteUrl';
+import { getCurrentSite, getSiteDomain, getSiteUrl, toAbsoluteUrl } from '@/utils/siteUrl';
 
 
 type Pagination = {
@@ -33,6 +36,15 @@ type Feature = {
 	imgAlt: string;
 	caption: string;
 };
+
+function selectHomePageEntry<T extends { site: string }>(
+	homePages: T[],
+	siteDomain: string
+) {
+	return siteDomain === "localhost"
+		? homePages[0]
+		: homePages.find((entry) => entry.site === siteDomain) ?? homePages[0];
+}
 
 const features: Feature[] = [
 	{
@@ -66,19 +78,34 @@ export const revalidate = 3600;
 
 export default async function Home() {
 	const site = getCurrentSite();
+	const siteDomain = getSiteDomain();
 	const {
 		0: { data: bigboardsData },
 		1: { data: articlesDataWithWidgetOrder },
 		2: { data: aboutUsData },
 		3: { data: heroData },
 		4: { data: articlesData },
+		5: { data: homePages },
 	} = await Promise.all([
 		getBigboardsWithTeasers(site),
 		getArticleWithWidgetOrder(site),
 		getAboutUsContent(),
 		getHeroContent(),
 		getArticlesPageContent(),
+		getHomePages(),
 	]);
+	const homePage = selectHomePageEntry(homePages, siteDomain);
+	const seo = homePage?.seo?.[0];
+	const homePageStructuredData = {
+		'@context': 'https://schema.org',
+		'@type': 'WebPage',
+		name: seo?.metaTitle || 'Лигнин гидролизный',
+		url: getSiteUrl(),
+		description:
+			seo?.metaDescription ||
+			'Производитель гидролизного лигнина высокой степени очистки.',
+		primaryImageOfPage: toAbsoluteUrl(seo?.openGraph?.ogImage?.url),
+	};
 	const sortedBigboardsData = [...bigboardsData].sort(
 		(a, b) => a.menuOrder - b.menuOrder,
 	);
@@ -96,6 +123,9 @@ export default async function Home() {
 
 	return (
 		<div id='home'>
+			{homePageStructuredData ? (
+				<JsonLd data={homePageStructuredData} />
+			) : null}
 			<Hero data={heroData} />
 			{mainArticle && (
 				<Brief
@@ -135,58 +165,60 @@ export default async function Home() {
 						style={{ objectPosition: '75% 50%' }}
 					/>
 				);
-			})}
-			<div
-				className={styles.container}
-				style={{
-					backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg4.webp')`,
-				}}
-			>
-				<div className={`${styles.holder} ${styles.holder_mobileBgOff}`}>
-					<h2 className={`${styles.title} ${styles.upper}`}>
-						{/* Статьи о применении лигнина */}
-						{articlesData.title}
-					</h2>
-					<ul className={styles.widgets}>
-						{sortedArticleWithWidgetOrder.map(({ article, widgetOrder }) => (
-							<li className={styles.widgetItem} key={widgetOrder}>
-								<Widget
-									id={article.documentId}
-									title={article.titleSmall}
-									subtitle={article?.subtitle}
-									summary={article.summary}
-									articleUrl={`/${article.path}`}
-									cover={article.cover}
-								/>
-							</li>
-						))}
-					</ul>
-					<Button
-						href={`/articles`}
-						value={'Читать другие статьи'}
-						type={'secondary'}
-						bold
-						large
-						prefetch={false}
-					/>
-				</div>
-			</div>
-			<div
-				className={styles.container}
-				style={{
-					backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg9.webp')`,
-				}}
-			>
-				<div
-					className={`${styles.holder} ${styles.holder_mobileBgOff} ${styles.ph20} ${styles.center}`}
-					id='about-us-section'
-				>
-					<div className={styles.aboutWrapper}>
-						<AboutUs aboutUsData={aboutUsData} />
+				})}
+				<LazySection>
+					<div
+						className={styles.container}
+						style={{
+							backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg4.webp')`,
+						}}
+					>
+						<div className={`${styles.holder} ${styles.holder_mobileBgOff}`}>
+							<h2 className={`${styles.title} ${styles.upper}`}>
+								{/* Статьи о применении лигнина */}
+								{articlesData.title}
+							</h2>
+							<ul className={styles.widgets}>
+								{sortedArticleWithWidgetOrder.map(({ article, widgetOrder }) => (
+									<li className={styles.widgetItem} key={widgetOrder}>
+										<Widget
+											id={article.documentId}
+											title={article.titleSmall}
+											subtitle={article?.subtitle}
+											summary={article.summary}
+											articleUrl={`/${article.path}`}
+											cover={article.cover}
+										/>
+									</li>
+								))}
+							</ul>
+							<Button
+								href={`/articles`}
+								value={'Читать другие статьи'}
+								type={'secondary'}
+								bold
+								large
+								prefetch={false}
+							/>
+						</div>
 					</div>
-					<Samples />
-				</div>
+					<div
+						className={styles.container}
+						style={{
+							backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg9.webp')`,
+						}}
+					>
+						<div
+							className={`${styles.holder} ${styles.holder_mobileBgOff} ${styles.ph20} ${styles.center}`}
+							id='about-us-section'
+						>
+							<div className={styles.aboutWrapper}>
+								<AboutUs aboutUsData={aboutUsData} />
+							</div>
+							<Samples />
+						</div>
+					</div>
+				</LazySection>
 			</div>
-		</div>
-	);
-}
+		);
+	}
