@@ -1,1 +1,110 @@
-{}
+{
+	// Kiro Agent Trusted Commands
+	// Команды, которые агент может выполнять без подтверждения
+	"kiro.agent.trustedCommands": [
+		// Bun - пакетный менеджер
+		"bun install",
+		"bun add",
+		"bun remove",
+		"bun update",
+		"bun run *",
+		"bun *",
+
+		// NPM альтернативы (на случай если понадобится)
+		"npm install",
+		"npm ci",
+		"npm run *",
+
+		// Yarn альтернативы
+		"yarn install",
+		"yarn add",
+		"yarn remove",
+		"yarn run *",
+
+		// PNPM альтернативы
+		"pnpm install",
+		"pnpm add",
+		"pnpm remove",
+		"pnpm run *",
+
+		// Next.js команды
+		"next dev",
+		"next build",
+		"next start",
+		"next lint",
+
+		// Node команды
+		"node *",
+
+		// Git команды (безопасные)
+		"git status",
+		"git diff",
+		"git log",
+		"git log *",
+		"git show",
+		"git show *",
+		"git branch",
+		"git branch -a",
+		"git checkout -b *",
+		"git checkout *",
+		"git add *",
+		"git commit *",
+		"git push",
+		"git push *",
+		"git pull",
+		"git pull *",
+		"git fetch",
+		"git fetch *",
+		"git merge *",
+		"git rebase *",
+		"git stash",
+		"git stash *",
+
+		// Линтеры и форматтеры
+		"eslint *",
+		"prettier *",
+		"tsc",
+		"tsc *",
+
+		// Docker команды (безопасные)
+		"docker ps",
+		"docker ps -a",
+		"docker images",
+		"docker logs *",
+		"docker inspect *",
+		"docker build *",
+		"docker-compose up",
+		"docker-compose up *",
+		"docker-compose down",
+		"docker-compose ps",
+		"docker-compose logs *",
+
+		// Файловые операции (безопасные)
+		"ls",
+		"ls *",
+		"cat *",
+		"head *",
+		"tail *",
+		"grep *",
+		"find *",
+		"tree",
+		"tree *",
+
+		// Системные утилиты
+		"echo *",
+		"which *",
+		"whereis *",
+		"pwd",
+		"env",
+		"printenv *",
+
+		// Тестирование (если понадобится)
+		"jest",
+		"jest *",
+		"vitest",
+		"vitest *",
+
+		// Dotenv команды
+		"dotenv *"
+	]
+}
