@@ -7,37 +7,40 @@ import {
 	Mail,
 } from "@/components/icons/Socials";
 import { LinkIcon } from "../linkIcon/LinkIcon";
-const icons = [
-	{
-		title: "Telegram",
-		href: "https://t.me/ligninby",
-		icon: <Telegram />,
-	},
-	{
-		title: "Whatsup",
-		href: "https://wa.me/375297290243",
-		icon: <Whatsup />,
-	},
-	{
-		title: "Instagram",
-		href: "https://instagram.com/lignin.by",
-		icon: <Instagram />,
-	},
-	{
-		title: "Phone",
-		href: "tel:+375297290243",
-		icon: <Phone />,
-	},
-	{
-		title: "Mail",
-		href: "mailto:alex.bizby@gmail.com",
-		icon: <Mail />,
-	},
-];
-export const Socials = () => {
+import type { ContactInfo } from "@/utils/contacts";
+
+export const Socials = ({ contactInfo }: { contactInfo: ContactInfo }) => {
+	const icons = [
+		{
+			title: "Telegram",
+			href: contactInfo.telegramUrl,
+			icon: <Telegram />,
+		},
+		{
+			title: "Whatsup",
+			href: contactInfo.whatsappUrl,
+			icon: <Whatsup />,
+		},
+		{
+			title: "Instagram",
+			href: contactInfo.instagramUrl,
+			icon: <Instagram />,
+		},
+		{
+			title: "Phone",
+			href: `tel:${contactInfo.phone}`,
+			icon: <Phone />,
+		},
+		{
+			title: "Mail",
+			href: `mailto:${contactInfo.email}`,
+			icon: <Mail />,
+		},
+	];
 	return (
 		<div className={styles.panel}>
 			{icons.map((iconEl) => {
+				if (!iconEl.href) return null;
 				return (
 					<LinkIcon key={iconEl.title} href={iconEl.href}>
 						{iconEl.icon}

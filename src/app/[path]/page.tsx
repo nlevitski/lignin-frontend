@@ -4,6 +4,7 @@ import { getCurrentSite, getSiteUrl, toAbsoluteUrl } from "@/utils/siteUrl";
 import { getSiteDisplayName } from "@/utils/structuredData";
 import { getHreflangUrls } from "@/utils/hreflang";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { getContactInfo } from "@/dal/contacts";
 
 export async function generateStaticParams() {
 	const site = getCurrentSite();
@@ -59,7 +60,10 @@ export default async function ArticlePage({
 }) {
 	const { path } = await params;
 	const site = getCurrentSite();
-	const { data } = await getArticleByPath(path, site);
+	const [{ data }, contactInfo] = await Promise.all([
+		getArticleByPath(path, site),
+		getContactInfo(site),
+	]);
 
 	const articleStructuredData = {
 		"@context": "https://schema.org",
@@ -71,7 +75,7 @@ export default async function ArticlePage({
 		dateModified: data.updatedAt,
 		author: {
 			"@type": "Organization",
-			name: 'ЧП "Функе-Бел"',
+			name: contactInfo.legalName,
 		},
 			publisher: {
 				"@type": "Organization",

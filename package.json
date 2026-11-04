@@ -21,7 +21,8 @@
     "start:lignin:local": "dotenv -e .env.lignin.local -- node .next/standalone/server.js",
     "start:ligninsorbent:local": "dotenv -e .env.ligninsorbent.local -- node .next/standalone/server.js",
     "build:run": "bun run build && bun run start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test:contacts": "bun test src/dal/contacts.test.ts"
   },
   "dependencies": {
     "@next/third-parties": "^15.2.4",

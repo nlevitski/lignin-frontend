@@ -7,6 +7,7 @@ import { getBigboards } from "@/dal/articles";
 import { Analytics } from "@/components/analytics/Analytics";
 import { AnalyticsHead } from "@/components/analytics/AnalyticsHead";
 import { getHomePages } from "@/dal/homePages";
+import { getContactInfo } from "@/dal/contacts";
 import {
 	getSiteUrl,
 	getCurrentSite,
@@ -150,11 +151,13 @@ export default async function RootLayout({
 		1: { data: feedbackFormInfoData },
 		2: { data: heroData },
 		3: { data: homePages },
+		4: contactInfo,
 	} = await Promise.all([
 		getBigboards(site),
 		getFeedbackFormInfo(),
 		getHeroContent(),
 		getHomePages(),
+		getContactInfo(site),
 	]);
 	const homePage = selectHomePageEntry(homePages, siteDomain);
 	const structuredData = renderJsonLd(
@@ -235,10 +238,10 @@ export default async function RootLayout({
 					ymId={ymId}
 					gtmId={gtmId}
 				/>
-				<Menu bigboards={bigBoardsData} />
+				<Menu bigboards={bigBoardsData} contactInfo={contactInfo} />
 				{children}
 				<Feedback {...feedbackFormInfoData} />
-				<Footer />
+				<Footer contactInfo={contactInfo} />
 				<ScrollTopButton />
 			</body>
 		</html>

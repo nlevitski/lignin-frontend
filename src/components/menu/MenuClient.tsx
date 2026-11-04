@@ -7,7 +7,7 @@ import { Burger } from "../icons/burger/Burger";
 import styles from "./menu.module.scss";
 import classNames from "classnames/bind";
 import { Telegram, Whatsup } from "../icons/Socials";
-import { ContactInfo } from "@/utils/contacts";
+import type { ContactInfo } from "@/utils/contacts";
 
 const cx = classNames.bind(styles);
 
@@ -18,7 +18,10 @@ type MenuItem = {
 
 type MenuClientProps = {
 	menuItems: MenuItem[];
-	contactInfo: ContactInfo;
+	contactInfo: Pick<
+		ContactInfo,
+		"phone" | "phoneFormatted" | "whatsappUrl" | "telegramUrl"
+	>;
 };
 
 const menuDesktopHeight = 174;
@@ -110,15 +113,15 @@ export const MenuClient = ({ menuItems, contactInfo }: MenuClientProps) => {
 					</Link>
 				)}
 
-					<ul className={cx("navMenu")}>
-						{menuItems.map((item) => (
-							<li key={item.title} className={styles.navItem}>
-								<Link href={item.href} className={styles.navLink}>
-									{item.title}
-								</Link>
-							</li>
-						))}
-					</ul>
+				<ul className={cx("navMenu")}>
+					{menuItems.map((item) => (
+						<li key={item.title} className={styles.navItem}>
+							<Link href={item.href} className={styles.navLink}>
+								{item.title}
+							</Link>
+						</li>
+					))}
+				</ul>
 
 				{!showSticky && (
 					<div className={styles.contacts}>
@@ -130,24 +133,26 @@ export const MenuClient = ({ menuItems, contactInfo }: MenuClientProps) => {
 							style={{ flexGrow: "2" }}
 						/>
 
-						<a
-							className={`${styles.social} ${styles.social_ordered}`}
-							href={
-								"https://api.whatsapp.com/send/?phone=%2B79997181966&text&type=phone_number&app_absent=0"
-							}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<Whatsup />
-						</a>
-						<a
-							className={styles.social}
-							href={"https://t.me/ligninby"}
-							target="_blank"
-							rel="noopener noreferrer"
-						>
-							<Telegram />
-						</a>
+						{contactInfo.whatsappUrl && (
+							<a
+								className={`${styles.social} ${styles.social_ordered}`}
+								href={contactInfo.whatsappUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<Whatsup />
+							</a>
+						)}
+						{contactInfo.telegramUrl && (
+							<a
+								className={styles.social}
+								href={contactInfo.telegramUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								<Telegram />
+							</a>
+						)}
 					</div>
 				)}
 			</div>

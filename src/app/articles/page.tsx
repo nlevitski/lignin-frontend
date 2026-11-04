@@ -10,6 +10,7 @@ import { getCurrentSite, getSiteUrl, toAbsoluteUrl } from "@/utils/siteUrl";
 import { getHreflangUrls } from "@/utils/hreflang";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getSiteDisplayName } from "@/utils/structuredData";
+import { getContactInfo } from "@/dal/contacts";
 
 export const revalidate = 3600;
 const defaultMetaTags = {
@@ -73,6 +74,7 @@ export default async function ArticlesPage() {
 		1: excludedArticles,
 		2: articlePageContent,
 		3: metaTags,
+		4: contactInfo,
 	} = await Promise.all([
 		getArticles(site),
 		getExcludedArticles(),
@@ -80,6 +82,7 @@ export default async function ArticlesPage() {
 		getMetaTagsByPath(
 			"articles-page?populate[seo][populate][openGraph][populate]=ogImage",
 		),
+		getContactInfo(site),
 	]);
 
 	const articlesStructuredData = {
@@ -99,7 +102,7 @@ export default async function ArticlesPage() {
 			},
 		publisher: {
 			"@type": "Organization",
-			name: 'ЧП "Функе-Бел"',
+			name: contactInfo.legalName,
 			logo: {
 				"@type": "ImageObject",
 				url: `${getSiteUrl()}/logo.svg`,

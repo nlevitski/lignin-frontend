@@ -1,9 +1,10 @@
 import { ArticleShort, Bigboard } from "@/dal/articles";
-import { getContactInfo } from "@/utils/contacts";
+import type { ContactInfo } from "@/utils/contacts";
 import { MenuClient } from "./MenuClient";
 
 type MenuProps = {
 	bigboards: Bigboard<ArticleShort>[];
+	contactInfo: ContactInfo;
 };
 
 type MenuItem = {
@@ -26,18 +27,19 @@ const menuItems: MenuItem[] = [
 	},
 ];
 
-export const Menu = ({ bigboards }: MenuProps) => {
-	const contactInfo = getContactInfo();
-
+export const Menu = ({ bigboards, contactInfo }: MenuProps) => {
 	const sortedBigboards = [...bigboards].sort(
 		(a, b) => a.menuOrder - b.menuOrder,
 	);
 
 	const menuItemsDynamic = sortedBigboards
-		.filter((bigboard) => !!bigboard.article && typeof bigboard.article.path === "string")
+		.filter(
+			(bigboard) =>
+				!!bigboard.article && typeof bigboard.article.path === "string",
+		)
 		.map((bigboard) => ({
-		title: bigboard.menuName,
-		href: `/#${bigboard.article.path}`,
+			title: bigboard.menuName,
+			href: `/#${bigboard.article.path}`,
 		}));
 
 	const currentMenu = [
@@ -46,5 +48,11 @@ export const Menu = ({ bigboards }: MenuProps) => {
 		...menuItems,
 	];
 
-	return <MenuClient menuItems={currentMenu} contactInfo={contactInfo} />;
+	const { phone, phoneFormatted, whatsappUrl, telegramUrl } = contactInfo;
+	return (
+		<MenuClient
+			menuItems={currentMenu}
+			contactInfo={{ phone, phoneFormatted, whatsappUrl, telegramUrl }}
+		/>
+	);
 };
