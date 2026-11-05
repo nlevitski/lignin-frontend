@@ -6,7 +6,6 @@ import { Hero } from '@/components/hero/Hero';
 import { Samples } from '@/components/samples/Samples';
 import { Widget } from '@/components/widget/Widget';
 import { Button } from '@/components/button/Button';
-import { LazySection } from '@/components/lazySection/LazySection';
 import { JsonLd } from '@/components/seo/JsonLd';
 import {
 	getAboutUsContent,
@@ -165,60 +164,58 @@ export default async function Home() {
 						style={{ objectPosition: '75% 50%' }}
 					/>
 				);
-				})}
-				<LazySection>
-					<div
-						className={styles.container}
-						style={{
-							backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg4.webp')`,
-						}}
-					>
-						<div className={`${styles.holder} ${styles.holder_mobileBgOff}`}>
-							<h2 className={`${styles.title} ${styles.upper}`}>
-								{/* Статьи о применении лигнина */}
-								{articlesData.title}
-							</h2>
-							<ul className={styles.widgets}>
-								{sortedArticleWithWidgetOrder.map(({ article, widgetOrder }) => (
-									<li className={styles.widgetItem} key={widgetOrder}>
-										<Widget
-											id={article.documentId}
-											title={article.titleSmall}
-											subtitle={article?.subtitle}
-											summary={article.summary}
-											articleUrl={`/${article.path}`}
-											cover={article.cover}
-										/>
-									</li>
-								))}
-							</ul>
-							<Button
-								href={`/articles`}
-								value={'Читать другие статьи'}
-								type={'secondary'}
-								bold
-								large
-								prefetch={false}
-							/>
-						</div>
-					</div>
-					<div
-						className={styles.container}
-						style={{
-							backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg9.webp')`,
-						}}
-					>
-						<div
-							className={`${styles.holder} ${styles.holder_mobileBgOff} ${styles.ph20} ${styles.center}`}
-							id='about-us-section'
-						>
-							<div className={styles.aboutWrapper}>
-								<AboutUs aboutUsData={aboutUsData} />
-							</div>
-							<Samples />
-						</div>
-					</div>
-				</LazySection>
+			})}
+			<div
+				className={styles.container}
+				style={{
+					backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg4.webp')`,
+				}}
+			>
+				<div className={`${styles.holder} ${styles.holder_mobileBgOff}`}>
+					<h2 className={`${styles.title} ${styles.upper}`}>
+						{/* Статьи о применении лигнина */}
+						{articlesData.title}
+					</h2>
+					<ul className={styles.widgets}>
+						{sortedArticleWithWidgetOrder.map(({ article, widgetOrder }) => (
+							<li className={styles.widgetItem} key={widgetOrder}>
+								<Widget
+									id={article.documentId}
+									title={article.titleSmall}
+									subtitle={article?.subtitle}
+									summary={article.summary}
+									articleUrl={`/${article.path}`}
+									cover={article.cover}
+								/>
+							</li>
+						))}
+					</ul>
+					<Button
+						href={`/articles`}
+						value={'Читать другие статьи'}
+						type={'secondary'}
+						bold
+						large
+						prefetch={false}
+					/>
+				</div>
 			</div>
-		);
-	}
+			<div
+				className={styles.container}
+				style={{
+					backgroundImage: `linear-gradient(0deg, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.8) 100%), url('/images/webp/backgrounds/bg9.webp')`,
+				}}
+			>
+				<div
+					className={`${styles.holder} ${styles.holder_mobileBgOff} ${styles.ph20} ${styles.center}`}
+					id='about-us-section'
+				>
+					<div className={styles.aboutWrapper}>
+						<AboutUs aboutUsData={aboutUsData} />
+					</div>
+					<Samples />
+				</div>
+			</div>
+		</div>
+	);
+}
