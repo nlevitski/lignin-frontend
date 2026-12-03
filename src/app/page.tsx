@@ -13,11 +13,10 @@ import {
 	getArticleWithWidgetOrder,
 	getBigboardsWithTeasers,
 } from '@/dal/articles';
-import { getHomePages } from '@/dal/homePages';
-import { getHeroContent } from '@/dal/hero';
+import { getHomePage } from '@/dal/homePages';
 import { Features } from '@/components/features/Features';
 import { AboutUs } from '@/components/aboutUs/AboutUs';
-import { getCurrentSite, getSiteDomain, getSiteUrl, toAbsoluteUrl } from '@/utils/siteUrl';
+import { getCurrentSite, getSiteUrl, toAbsoluteUrl } from '@/utils/siteUrl';
 
 
 type Pagination = {
@@ -35,15 +34,6 @@ type Feature = {
 	imgAlt: string;
 	caption: string;
 };
-
-function selectHomePageEntry<T extends { site: string }>(
-	homePages: T[],
-	siteDomain: string
-) {
-	return siteDomain === "localhost"
-		? homePages[0]
-		: homePages.find((entry) => entry.site === siteDomain) ?? homePages[0];
-}
 
 const features: Feature[] = [
 	{
@@ -77,24 +67,20 @@ export const revalidate = 3600;
 
 export default async function Home() {
 	const site = getCurrentSite();
-	const siteDomain = getSiteDomain();
-	const {
-		0: { data: bigboardsData },
-		1: { data: articlesDataWithWidgetOrder },
-		2: { data: aboutUsData },
-		3: { data: heroData },
-		4: articlesPage,
-		5: { data: homePages },
-	} = await Promise.all([
+	const [
+		{ data: bigboardsData },
+		{ data: articlesDataWithWidgetOrder },
+		{ data: aboutUsData },
+		articlesPage,
+		homePage,
+	] = await Promise.all([
 		getBigboardsWithTeasers(site),
 		getArticleWithWidgetOrder(site),
 		getAboutUsContent(),
-		getHeroContent(),
 		getArticlesPageContent(site),
-		getHomePages(),
+		getHomePage(site),
 	]);
-	const homePage = selectHomePageEntry(homePages, siteDomain);
-	const seo = homePage?.seo?.[0];
+	const seo = homePage.seo?.[0];
 	const homePageStructuredData = {
 		'@context': 'https://schema.org',
 		'@type': 'WebPage',
@@ -125,7 +111,7 @@ export default async function Home() {
 			{homePageStructuredData ? (
 				<JsonLd data={homePageStructuredData} />
 			) : null}
-			<Hero data={heroData} />
+			<Hero content={homePage.heroContent ?? []} />
 			{mainArticle && (
 				<Brief
 					id={mainArticle.article.path}

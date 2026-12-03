@@ -6,17 +6,15 @@ import { Menu } from "@/components/menu/Menu";
 import { getBigboards } from "@/dal/articles";
 import { Analytics } from "@/components/analytics/Analytics";
 import { AnalyticsHead } from "@/components/analytics/AnalyticsHead";
-import { getHomePages } from "@/dal/homePages";
+import { getHomePage } from "@/dal/homePages";
 import { getContactInfo } from "@/dal/contacts";
 import {
 	getSiteUrl,
 	getCurrentSite,
-	getSiteDomain,
 	toAbsoluteUrl,
 } from "@/utils/siteUrl";
 import { normalizeStructuredData } from "@/utils/structuredData";
 import { getFeedbackFormInfo } from "@/dal/feedbackForm";
-import { getHeroContent } from "@/dal/hero";
 import { getHreflangUrls } from "@/utils/hreflang";
 import { resolveTrackingIds } from "@/components/analytics/tracking";
 import ScrollTopButton from "../components/scrollToTopButton/scrollTopButton";
@@ -53,15 +51,6 @@ const icons = {
 	],
 };
 
-function selectHomePageEntry<T extends { site: string }>(
-	homePages: T[],
-	siteDomain: string
-) {
-	return siteDomain === "localhost"
-		? homePages[0]
-		: homePages.find((entry) => entry.site === siteDomain) ?? homePages[0];
-}
-
 function renderJsonLd(structuredData: unknown) {
 	if (structuredData == null) {
 		return null;
@@ -80,10 +69,8 @@ function renderJsonLd(structuredData: unknown) {
 }
 
 export async function generateMetadata() {
-	const siteDomain = getSiteDomain();
-	const { data: homePages } = await getHomePages();
-	const homePage = selectHomePageEntry(homePages, siteDomain);
-	const seo = homePage?.seo?.[0];
+	const homePage = await getHomePage(getCurrentSite());
+	const seo = homePage.seo?.[0];
 	const nonEmpty = (value?: string | null) =>
 		value && value.trim().length > 0 ? value : undefined;
 	const ogImageUrl = toAbsoluteUrl(nonEmpty(seo?.openGraph?.ogImage?.url));
@@ -143,28 +130,19 @@ export default async function RootLayout({
 }: Readonly<{
 	children: React.ReactNode;
 }>) {
-	const siteDomain = getSiteDomain();
 	const site = getCurrentSite();
 	const { gaId, ymId, gtmId } = resolveTrackingIds(site);
-	const {
-		0: { data: bigBoardsData },
-		1: { data: feedbackFormInfoData },
-		2: { data: heroData },
-		3: { data: homePages },
-		4: contactInfo,
-	} = await Promise.all([
+	const [{ data: bigBoardsData }, { data: feedbackFormInfoData }, homePage, contactInfo] = await Promise.all([
 		getBigboards(site),
 		getFeedbackFormInfo(),
-		getHeroContent(),
-		getHomePages(),
+		getHomePage(site),
 		getContactInfo(site),
 	]);
-	const homePage = selectHomePageEntry(homePages, siteDomain);
 	const structuredData = renderJsonLd(
-		normalizeStructuredData(homePage?.seo?.[0]?.structuredData),
+		normalizeStructuredData(homePage.seo?.[0]?.structuredData),
 	);
 
-	const { 0: desktop, 1: mobile } = heroData.background ?? [];
+	const [desktop, mobile] = homePage.heroBackground ?? [];
 	const heroPreloadDesktopUrl = toAbsoluteUrl(
 		desktop?.formats?.large?.url ||
 			desktop?.formats?.medium?.url ||

@@ -1,16 +1,12 @@
-import { Document } from '@/dal/common';
-import { HeroContent } from '@/dal/hero';
 import { Button } from '../button/Button';
 import styles from './hero.module.scss';
-import RichTextRenderer from '@/utils/RichTextRenderer';
+import RichTextRenderer, { type RichTextContent } from '@/utils/RichTextRenderer';
 
 type HeroProps = {
-	// content: StrapiRichTextBlock[];
-	// background: SingleMedia[];
-  data: Document<HeroContent>
+	content: RichTextContent;
 };
 
-export const Hero = ({ data: { content } }: HeroProps) => {
+export const Hero = ({ content }: HeroProps) => {
 	return (
 		<div className={styles.container}>
 			<RichTextRenderer content={content} styles={styles} />

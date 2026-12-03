@@ -1,44 +1,29 @@
 import { fetchJson } from '@/utils/fetchJson';
 import { getStrapiBaseUrl } from '@/utils/strapiBaseUrl';
-import type { OpenGraph, Seo, OgImage, StructuredData } from './metaTags';
+import type { SiteDomain } from '@/utils/siteUrl';
+import type { CollectionResponse, Document, SingleMedia, StrapiRichTextBlock } from './common';
+import type { Seo } from './metaTags';
 
-export type HomePageEntry = {
-	id: number;
-	documentId: string;
-	createdAt: string;
-	updatedAt: string;
-	publishedAt: string;
-	site: string;
-	heroContent: unknown[];
-	seo: Array<
-		Seo & {
-			openGraph: OpenGraph & {
-				ogImage: OgImage | null;
-			};
-			structuredData: StructuredData | null;
-		}
-	>;
-	heroBackground: unknown[];
-};
+type HomePageEntry = Document<{
+	site: SiteDomain;
+	heroContent: StrapiRichTextBlock[] | null;
+	heroBackground: SingleMedia[] | null;
+	seo: Seo[] | null;
+}>;
 
-type Pagination = {
-	page: number;
-	pageSize: number;
-	pageCount: number;
-	total: number;
-};
-
-type Response<T> = {
-	data: T;
-	meta: { pagination: Pagination };
-};
-
-export function getHomePages(): Promise<Response<HomePageEntry[]>> {
+export async function getHomePage(site: SiteDomain): Promise<HomePageEntry> {
 	const url = new URL(`${getStrapiBaseUrl()}/api/home-pages`);
+	url.searchParams.set('filters[site]', site);
+	url.searchParams.set('pagination[pageSize]', '2');
 	url.searchParams.set('populate[seo][populate][openGraph][populate]', '*');
 	url.searchParams.set('populate[heroBackground]', 'true');
 
-	return fetchJson({
+	const { data } = await fetchJson<CollectionResponse<HomePageEntry>>({
 		url: url.toString(),
 	});
+	const [homePage] = data;
+	if (data.length !== 1 || homePage.site !== site) {
+		throw new Error(`Expected exactly one home page for ${site}`);
+	}
+	return homePage;
 }

@@ -1,41 +1,3 @@
-import { fetchJson } from '@/utils/fetchJson';
-import { getStrapiBaseUrl } from '@/utils/strapiBaseUrl';
-
-type MetaTags = {
-	id: number;
-	documentId: string;
-	title: string;
-	keywords: string;
-	description: string;
-	ogTitle: string;
-	ogDescription: string;
-	path: string;
-	createdAt: string;
-	updatedAt: string;
-	publishedAt: string;
-};
-type Pagination = {
-	page: number;
-	pageSize: number;
-	pageCount: number;
-	total: number;
-};
-type Meta = {
-	pagination?: Pagination;
-};
-type Response = {
-  data: Data;
-  meta: Meta;
-}
-export type Data = {
-  id: number;
-  documentId: string;
-  title: string;
-  createdAt: string;
-  updatedAt: string;
-  publishedAt: string;
-  seo: Seo;
-}
 export type Seo = {
 	id: number;
 	metaTitle: string;
@@ -100,17 +62,4 @@ export type StructuredData = {
 	name: string;
 	url: string;
 	description: string;
-}
-export function getMetaTags(): Promise<{
-	data: MetaTags[];
-	meta: Meta;
-}> {
-	return fetchJson({
-		url: `${getStrapiBaseUrl()}/api/meta-tags`,
-	});
-}
-export function getMetaTagsByPath(path: string): Promise<Response> {
-  return fetchJson({
-		url: new URL(`${getStrapiBaseUrl()}/api/${path}`).toString(),
-	});
 }
