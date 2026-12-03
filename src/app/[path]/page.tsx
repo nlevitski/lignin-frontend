@@ -1,8 +1,8 @@
-import { getArticleByPath, getArticles } from "@/dal/articles";
+import { getArticleByPath, getArticles, hasPublishedArticle } from "@/dal/articles";
 import { Article } from "./Article";
-import { getCurrentSite, getSiteUrl, toAbsoluteUrl } from "@/utils/siteUrl";
+import { getAlternateSite, getCurrentSite, getSiteUrl, toAbsoluteUrl } from "@/utils/siteUrl";
 import { getSiteDisplayName } from "@/utils/structuredData";
-import { getHreflangUrls } from "@/utils/hreflang";
+import { getPairedHreflangUrls } from "@/utils/hreflang";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { getContactInfo } from "@/dal/contacts";
 
@@ -27,13 +27,16 @@ export async function generateMetadata({
 }) {
 	const { path } = await params;
 	const site = getCurrentSite();
-	const { data } = await getArticleByPath(path, site);
+	const [{ data }, hasAlternate] = await Promise.all([
+		getArticleByPath(path, site),
+		hasPublishedArticle(path, getAlternateSite(site)),
+	]);
 	const nonEmpty = (value?: string | null) =>
 		value && value.trim().length > 0 ? value : undefined;
 	const coverUrl = nonEmpty(data.cover?.url);
 	const metaDescription = nonEmpty(data?.metaDescription);
 	const metaKeywords = nonEmpty(data?.metaKeywords);
-	const hreflangUrls = getHreflangUrls(path);
+	const hreflangUrls = getPairedHreflangUrls(path, hasAlternate);
 
 	return {
 		title: data.title,

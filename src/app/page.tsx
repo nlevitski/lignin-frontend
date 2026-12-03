@@ -83,14 +83,14 @@ export default async function Home() {
 		1: { data: articlesDataWithWidgetOrder },
 		2: { data: aboutUsData },
 		3: { data: heroData },
-		4: { data: articlesData },
+		4: articlesPage,
 		5: { data: homePages },
 	} = await Promise.all([
 		getBigboardsWithTeasers(site),
 		getArticleWithWidgetOrder(site),
 		getAboutUsContent(),
 		getHeroContent(),
-		getArticlesPageContent(),
+		getArticlesPageContent(site),
 		getHomePages(),
 	]);
 	const homePage = selectHomePageEntry(homePages, siteDomain);
@@ -174,7 +174,7 @@ export default async function Home() {
 				<div className={`${styles.holder} ${styles.holder_mobileBgOff}`}>
 					<h2 className={`${styles.title} ${styles.upper}`}>
 						{/* Статьи о применении лигнина */}
-						{articlesData.title}
+						{articlesPage?.title || 'Статьи о применении лигнина'}
 					</h2>
 					<ul className={styles.widgets}>
 						{sortedArticleWithWidgetOrder.map(({ article, widgetOrder }) => (

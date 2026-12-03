@@ -28,3 +28,9 @@ export function getHreflangUrls(path: string = ""): HreflangUrls {
 		"x-default": `${currentSiteUrl}${pathSegment}`,
 	};
 }
+
+export function getPairedHreflangUrls(path: string, hasAlternate: boolean) {
+	if (!hasAlternate) return undefined;
+	const { "ru-RU": ru, "ru-BY": by } = getHreflangUrls(path);
+	return { "ru-RU": ru, "ru-BY": by };
+}

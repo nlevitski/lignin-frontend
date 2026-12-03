@@ -4,6 +4,10 @@ const SUPPORTED_SITE_DOMAINS = ['lignin.by', 'ligninsorbent.ru'] as const;
 
 export type SiteDomain = (typeof SUPPORTED_SITE_DOMAINS)[number];
 
+export function getAlternateSite(site: SiteDomain): SiteDomain {
+	return site === 'lignin.by' ? 'ligninsorbent.ru' : 'lignin.by';
+}
+
 function normalizeBaseUrl(url: string): string {
 	return url.replace(/\/+$/, '');
 }

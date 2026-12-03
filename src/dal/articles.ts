@@ -1,6 +1,7 @@
 import { fetchJson } from '@/utils/fetchJson';
 import { getStrapiBaseUrl } from '@/utils/strapiBaseUrl';
 import { SiteDomain } from '@/utils/siteUrl';
+import type { Seo } from './metaTags';
 import { notFound } from 'next/navigation';
 import {
 	BaseDocument,
@@ -130,10 +131,20 @@ function withSiteFilter(
 	});
 }
 
-export function getArticlesPageContent(): Promise<ArticlesResponse<Document<{title: string}>>> {
-  return fetchJson({
-    url: `${getStrapiBaseUrl()}/api/articles-page`,
-  });
+type ArticlesPageEntry = Document<{ site: SiteDomain; title: string; seo: Seo | null }>;
+
+export async function getArticlesPageContent(site: SiteDomain): Promise<ArticlesPageEntry | null> {
+	const query = withSiteFilter({
+		status: 'published',
+		'pagination[pageSize]': '2',
+		'populate[seo][populate][openGraph][populate]': 'ogImage',
+	}, site);
+	const { data } = await fetchJson<ArticlesResponse<ArticlesPageEntry[]>>({
+		url: `${getStrapiBaseUrl()}/api/site-articles-pages${query}`,
+		options: { next: { revalidate: 60 }, cache: 'force-cache' },
+	});
+	if (data.length > 1) throw new Error(`Multiple published articles pages for ${site}`);
+	return data[0] ?? null;
 }
 export function getArticles(site?: SiteDomain): Promise<
 	ArticlesResponse<Document<ArticleItem>[]>
@@ -177,6 +188,20 @@ export function getArticleByPath(
 		populate: 'cover',
 		site,
 	});
+}
+
+export async function hasPublishedArticle(path: string, site: SiteDomain): Promise<boolean> {
+	const query = withSiteFilter({
+		'filters[path]': path,
+		status: 'published',
+		'fields[0]': 'path',
+		'pagination[pageSize]': '1',
+	}, site);
+	const { data } = await fetchJson<ArticlesResponse<Pick<Article, 'path'>[]>>({
+		url: `${getStrapiBaseUrl()}/api/articles${query}`,
+		options: { next: { revalidate: 60 }, cache: 'force-cache' },
+	});
+	return data.length > 0;
 }
 
 async function getSingleArticle({
