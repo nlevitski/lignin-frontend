@@ -146,18 +146,28 @@ export async function getArticlesPageContent(site: SiteDomain): Promise<Articles
 	if (data.length > 1) throw new Error(`Multiple published articles pages for ${site}`);
 	return data[0] ?? null;
 }
-export function getArticles(site?: SiteDomain): Promise<
+export async function getArticles(site?: SiteDomain): Promise<
 	ArticlesResponse<Document<ArticleItem>[]>
 > {
-	return fetchJson<ArticlesResponse<Array<Document<ArticleItem> | null | undefined>>>({
-		url: `${getStrapiBaseUrl()}/api/articles${withSiteFilter(
-			{
+	const fetchPage = (page: number) =>
+		fetchJson<ArticlesResponse<Array<Document<ArticleItem> | null | undefined>>>({
+			url: `${getStrapiBaseUrl()}/api/articles${withSiteFilter({
+				status: 'published',
 				populate: 'cover',
-				sort: 'createdAt:desc',
-			},
-			site
-		)}`,
-	}).then(compactData);
+				'sort[0]': 'createdAt:desc',
+				'sort[1]': 'documentId:asc',
+				'pagination[page]': String(page),
+				'pagination[pageSize]': '25',
+			}, site)}`,
+		}).then(compactData);
+
+	const firstPage = await fetchPage(1);
+	const articles = [...firstPage.data];
+	for (let page = 2; page <= firstPage.meta.pagination.pageCount; page++) {
+		const { data } = await fetchPage(page);
+		articles.push(...data);
+	}
+	return { data: articles, meta: firstPage.meta };
 }
 
 export function getExcludedArticles(): Promise<

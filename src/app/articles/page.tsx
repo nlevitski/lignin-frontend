@@ -61,7 +61,7 @@ export async function generateMetadata() {
 
 export default async function ArticlesPage() {
 	const site = getCurrentSite();
-	const [result, excludedArticles, page, contactInfo] = await Promise.all([
+	const [{ data: articles }, { data: excludedArticles }, page, contactInfo] = await Promise.all([
 		getArticles(site),
 		getExcludedArticles(),
 		getArticlesPageContent(site),
@@ -70,17 +70,20 @@ export default async function ArticlesPage() {
 	if (!page) return notFound();
 	const seo = page.seo;
 	const imageUrl = toAbsoluteUrl(seo?.openGraph?.ogImage?.url);
+	const excludedIds = new Set(excludedArticles.map(({ article }) => article?.documentId));
+	const visibleArticles = articles.filter(({ documentId }) => !excludedIds.has(documentId));
 
 	const articlesStructuredData = {
 		"@context": "https://schema.org",
-		"@type": seo?.openGraph?.ogType || "CollectionPage",
+		"@type": "CollectionPage",
+		url: `${getSiteUrl()}/articles`,
 		headline: page.title,
 		description: seo?.metaDescription || "Статьи о применении лигнина в различных сферах",
 		...(imageUrl && { image: imageUrl }),
-			author: {
-				"@type": "Organization",
-				name: getSiteDisplayName(),
-			},
+		author: {
+			"@type": "Organization",
+			name: getSiteDisplayName(),
+		},
 		publisher: {
 			"@type": "Organization",
 			name: contactInfo.legalName,
@@ -89,14 +92,9 @@ export default async function ArticlesPage() {
 				url: `${getSiteUrl()}/logo.svg`,
 			},
 		},
-		datePublished: result.data[0]?.publishedAt || new Date().toISOString(),
-		dateModified:
-			result.data[0]?.updatedAt ||
-			result.data[0]?.publishedAt ||
-			new Date().toISOString(),
 		mainEntity: {
 			"@type": "ItemList",
-			itemListElement: result.data.map((article, index) => ({
+			itemListElement: visibleArticles.map((article, index) => ({
 				"@type": "ListItem",
 				position: index + 1,
 				url: `${getSiteUrl()}/${article.path}`,
@@ -112,10 +110,7 @@ export default async function ArticlesPage() {
 				<h1 className={`${styles.title} ${styles.upper}`}>
 					{page.title}
 				</h1>
-				<Articles
-					articles={result}
-					excludedArticles={excludedArticles}
-				/>
+				<Articles articles={visibleArticles} />
 			</div>
 		</div>
 	);

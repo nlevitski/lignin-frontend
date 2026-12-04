@@ -7,7 +7,7 @@ function toXml(entries: Array<{ url: string; lastmod?: string }>): string {
 	const body = entries
 		.map(
 			(entry) => `  <url>
-    <loc>${entry.url}</loc>
+    <loc>${entry.url.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}</loc>
     ${entry.lastmod ? `<lastmod>${entry.lastmod}</lastmod>` : ""}
   </url>`,
 		)
@@ -25,29 +25,17 @@ export async function GET() {
 	const { data: articles } = await getArticles(site);
 
 	const sitemap = toXml([
-		{
-			url: baseUrl,
-			lastmod: new Date().toISOString(),
-		},
-		{
-			url: `${baseUrl}/articles`,
-			lastmod: new Date().toISOString(),
-		},
+		{ url: baseUrl },
+		{ url: `${baseUrl}/articles` },
 		...articles.flatMap((article) => {
-			if (
-				!article ||
-				typeof article.path !== "string" ||
-				typeof article.updatedAt !== "string"
-			) {
-				return [];
-			}
+			const path = typeof article.path === "string" ? article.path.trim() : "";
+			if (!path) return [];
+			const updatedAt = typeof article.updatedAt === "string" ? Date.parse(article.updatedAt) : NaN;
+			const lastmod = Number.isFinite(updatedAt)
+				? new Date(updatedAt).toISOString()
+				: undefined;
 
-			return [
-				{
-					url: `${baseUrl}/${article.path}`,
-					lastmod: new Date(article.updatedAt).toISOString(),
-				},
-			];
+			return [{ url: `${baseUrl}/${path}`, lastmod }];
 		}),
 	]);
 

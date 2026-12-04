@@ -1,23 +1,16 @@
 'use client';
 import styles from './articles.module.scss';
 import Image from 'next/image';
-import { ArticleItem, ArticlesResponse, ExcludedArticle } from '@/dal/articles';
-import { Document } from '@/dal/common';
+import type { ArticleItem } from '@/dal/articles';
+import type { Document } from '@/dal/common';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 
 type ArticlesProps = {
-	articles: ArticlesResponse<Document<ArticleItem>[]>;
-	excludedArticles: ArticlesResponse<Document<ExcludedArticle>[]>;
+	articles: Document<ArticleItem>[];
 };
 
-export const Articles = ({ articles, excludedArticles }: ArticlesProps) => {
-	const currentArticles = articles.data.filter(
-		(article) =>
-			!excludedArticles.data.some(
-				(exclude) => exclude.article.documentId === article.documentId
-			)
-	);
+export const Articles = ({ articles }: ArticlesProps) => {
 	const [windowWidth, setWindowWidth] = useState(320);
 	const titleRefs = useRef<(HTMLHeadingElement | null)[]>([]);
 
@@ -37,7 +30,7 @@ export const Articles = ({ articles, excludedArticles }: ArticlesProps) => {
 
 		const cardsPerRow = windowWidth >= 1281 ? 4 : 3;
 
-		for (let i = 0, len = currentArticles.length; i < len; i += cardsPerRow) {
+		for (let i = 0, len = articles.length; i < len; i += cardsPerRow) {
 			const rowTitles = titleRefs.current.slice(i, i + cardsPerRow);
 			const maxHeight = rowTitles.reduce(
 				(max: number, element: HTMLElement | null) => {
@@ -52,11 +45,11 @@ export const Articles = ({ articles, excludedArticles }: ArticlesProps) => {
 				if (element) element.style.height = `${maxHeight}px`;
 			});
 		}
-	}, [currentArticles, windowWidth]);
+	}, [articles, windowWidth]);
   
 	return (
 		<ul className={styles.articleList}>
-			{currentArticles.map((article, index) => {
+			{articles.map((article, index) => {
 				return (
 					<li className={styles.articleItem} key={article.id}>
 						<Link href={`${article.path}`} className={styles.articleLink}>
