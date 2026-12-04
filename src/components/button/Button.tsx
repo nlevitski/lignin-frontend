@@ -6,6 +6,7 @@ import { CSSProperties } from 'react';
 const cx = classNames.bind(styles);
 type ButtonProps = {
 	value: string;
+	className?: string;
 	type?: 'primary' | 'secondary' | 'tertiary';
 	bold?: boolean;
 	semibold?: boolean;
@@ -27,6 +28,7 @@ type ButtonProps = {
 
 export const Button = ({
 	value,
+	className,
 	type = 'primary',
 	bold = false,
 	semibold = false,
@@ -42,7 +44,7 @@ export const Button = ({
 	style = {},
 	onClick,
 }: ButtonProps) => {
-	const resultCx = cx('button', `button_${type}`, {
+	const resultCx = cx('button', `button_${type}`, className, {
 		button_bold: bold,
 		button_semibold: semibold,
 		button_big: big,

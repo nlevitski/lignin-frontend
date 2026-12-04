@@ -111,7 +111,7 @@ export default async function Home() {
 			{homePageStructuredData ? (
 				<JsonLd data={homePageStructuredData} />
 			) : null}
-			<Hero content={homePage.heroContent ?? []} />
+			<Hero content={homePage.heroContent ?? []} video={homePage.heroVideo} />
 			{mainArticle && (
 				<Brief
 					id={mainArticle.article.path}
