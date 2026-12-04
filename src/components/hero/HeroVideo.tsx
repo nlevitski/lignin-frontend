@@ -8,6 +8,7 @@ const videoMedia = '(min-width: 961px) and (prefers-reduced-motion: no-preferenc
 export function HeroVideo({ src, type }: { src: string; type: string }) {
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const pausedByUser = useRef(false);
+	const inViewport = useRef(false);
 	const [hasFrame, setHasFrame] = useState(false);
 	const [isPlaying, setIsPlaying] = useState(false);
 
@@ -16,29 +17,35 @@ export function HeroVideo({ src, type }: { src: string; type: string }) {
 		if (!video) return;
 
 		const media = window.matchMedia(videoMedia);
-		const handleMediaChange = () => {
-			if (!media.matches) {
+		const syncPlayback = () => {
+			if (!media.matches || !inViewport.current) {
 				video.pause();
-			} else if (!pausedByUser.current) {
-				if (video.currentSrc) {
-					void video.play().catch(() => setIsPlaying(false));
-				} else {
-					// Select a source again if the initial viewport was too narrow.
-					video.load();
-				}
+				return;
+			}
+			if (pausedByUser.current) return;
+
+			if (!video.currentSrc) {
+				// Select a source again if the initial viewport was too narrow.
+				video.load();
+			} else if (video.paused) {
+				void video.play().catch(() => setIsPlaying(false));
+			} else if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
+				// Native autoplay can start before React attaches the playing handler.
+				setHasFrame(true);
+				setIsPlaying(true);
 			}
 		};
 
-		if (!media.matches) {
-			video.pause();
-		} else if (!video.paused && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) {
-			// Native autoplay can start before React attaches the playing handler.
-			setHasFrame(true);
-			setIsPlaying(true);
-		}
-
-		media.addEventListener('change', handleMediaChange);
-		return () => media.removeEventListener('change', handleMediaChange);
+		const observer = new IntersectionObserver((entries) => {
+			inViewport.current = entries[entries.length - 1].isIntersecting;
+			syncPlayback();
+		});
+		observer.observe(video);
+		media.addEventListener('change', syncPlayback);
+		return () => {
+			observer.disconnect();
+			media.removeEventListener('change', syncPlayback);
+		};
 	}, []);
 
 	function showFallback() {
@@ -72,7 +79,11 @@ export function HeroVideo({ src, type }: { src: string; type: string }) {
 				loop
 				playsInline
 				preload="none"
-				onPlaying={() => {
+				onPlaying={({ currentTarget }) => {
+					if (!inViewport.current) {
+						currentTarget.pause();
+						return;
+					}
 					setHasFrame(true);
 					setIsPlaying(true);
 				}}
